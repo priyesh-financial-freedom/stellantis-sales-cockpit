@@ -291,6 +291,8 @@ export default function PricesPage() {
                 <td data-label="Model"><strong>{row.model}</strong></td><td data-label="Description / Variant" className="priceVariantCell">{row.variant}</td>
                 {visibleFields.map(key => <td key={key} data-label={({gstRate:"GST",basicPrice:"Basic Price",gstBeforeNdp:"GST before NDP",ndp:"NDP",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",totalGst:"Total GST",esp:"ESP",accessoryKitMrp:"Primary Accessory Kit MRP",priceStatus:"Price status"})[key]}>
                   {key==="gstRate" ? ((row.gstRate ?? 0.4)*100).toFixed(0)+"%" :
+                   key==="previousEspEffectiveFrom" || key==="currentEspEffectiveFrom" ? dateLabel(row[key]) :
+                   key==="espMovement" ? (row.espMovement == null ? "—" : (row.espMovement > 0 ? "+" : "") + money(row.espMovement)) :
                    key==="priceStatus" ? (row.latestChange ? <span className="priceChangeTag">Revised · {dateLabel(row.latestChange.effectiveDate)}</span> : <span className="priceBaselineTag">Baseline</span>) :
                    money(row[key])}
                 </td>)}
@@ -314,7 +316,7 @@ export default function PricesPage() {
                       {visibleFields.filter(key => key !== "gstRate").map(key => (
                         <div className="pricesMobileDetail" key={key}>
                           <span>{({basicPrice:"Basic Price",gstBeforeNdp:"GST before NDP",ndp:"NDP",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",totalGst:"Total GST",esp:"ESP",accessoryKitMrp:"Accessory Kit MRP",priceStatus:"Price status"})[key] || key}</span>
-                          <strong>{key==="priceStatus" ? (row.latestChange ? "Revised · " + dateLabel(row.latestChange.effectiveDate) : "Baseline") : money(row[key])}</strong>
+                          <strong>{key==="priceStatus" ? (row.latestChange ? "Revised · " + dateLabel(row.latestChange.effectiveDate) : "Baseline") : key==="previousEspEffectiveFrom" || key==="currentEspEffectiveFrom" ? dateLabel(row[key]) : key==="espMovement" ? (row.espMovement == null ? "—" : (row.espMovement > 0 ? "+" : "") + money(row.espMovement)) : money(row[key])}</strong>
                         </div>
                       ))}
                       {!visibleFields.some(key => key !== "gstRate") && <span className="pricesMobileNoDetails">No additional fields selected</span>}
