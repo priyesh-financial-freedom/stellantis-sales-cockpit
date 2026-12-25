@@ -8,6 +8,7 @@ import MultiSelect from "../../components/MultiSelect";
 import { supabase } from "../../lib/supabase";
 import CockpitNavigation from "../../components/CockpitNavigation";
 import StellantisComparison from "../../components/StellantisComparison";
+import MonthlyDataTracker from "../../components/MonthlyDataTracker";
 
 const PERIODS = ["Monthly", "Quarterly", "Half-Yearly", "Annual", "Custom Period"];
 const SALES_TYPES = ["Bookings", "Retail", "Wholesale"];
@@ -438,6 +439,8 @@ export default function ModelWiseClient({ brand }) {
         <strong>{brand} Model Wise</strong><button type="button" onClick={openFilters} aria-label="Open sales filters"><span>{period} · {year.length === 0 ? "All years" : year.join(", ")} · {salesType.length === 0 ? "All sales types" : salesType.join(", ")}</span><span aria-hidden="true">☷</span></button>
       </div>
       <button type="button" className="mobileFilterSummary" onClick={openFilters}><span className="mobileFilterSummaryText">{filterSummary}</span><span className="mobileFilterSummaryAction">☷ Filters</span></button>
+      <MonthlyDataTracker />
+
       <section className="filters modelFilters">
         <div className="filter">
           <label>Period</label>
