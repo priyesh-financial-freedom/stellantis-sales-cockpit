@@ -7162,3 +7162,27 @@ html[data-theme="dark"] .monthlyTrackerStatus.isDone { color:#7dd3c7; background
  .monthlyTrackerHeading h2 { font-size:17px; }
  .monthlyTrackerTable th,.monthlyTrackerTable td { padding:7px 6px; }
 }
+
+/* Extra-compact tracker: keep only the essential controls and counts */
+.monthlyTracker { margin:8px 0 10px; padding:9px 11px; border-radius:10px; box-shadow:none; }
+.monthlyTrackerHeading { margin-bottom:5px; gap:10px; }
+.monthlyTrackerHeading h2 { font-size:16px; line-height:1.2; }
+.monthlyTrackerControls { min-width:145px; gap:2px; }
+.monthlyTrackerControls label { font-size:9px; }
+.monthlyTrackerControls input { min-height:30px; padding:4px 7px; font-size:12px; }
+.monthlyTrackerProgress { margin:4px 0 6px; }
+.monthlyTrackerProgress > div:first-child { font-size:11px; margin-bottom:3px; }
+.monthlyTrackerProgressTrack { height:3px; }
+.monthlyTrackerTable { min-width:620px; font-size:11px; }
+.monthlyTrackerTable th,.monthlyTrackerTable td { padding:4px 7px; line-height:1.15; }
+.monthlyTrackerTable th { font-size:9px; }
+.monthlyTrackerTable td:first-child { width:auto; }
+.monthlyTrackerTable td:nth-child(2),.monthlyTrackerTable td:nth-child(3),.monthlyTrackerTable td:nth-child(4),
+.monthlyTrackerTable th:nth-child(2),.monthlyTrackerTable th:nth-child(3),.monthlyTrackerTable th:nth-child(4) { width:90px; }
+.monthlyTrackerNumber { width:62px; padding:2px 4px; font-size:11px; }
+.monthlyTrackerStatus { padding:2px 6px; font-size:10px; }
+@media(max-width:650px) {
+ .monthlyTracker { padding:8px; }
+ .monthlyTrackerHeading h2 { font-size:15px; }
+ .monthlyTrackerTable th,.monthlyTrackerTable td { padding:5px 5px; }
+}
