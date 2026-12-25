@@ -27,8 +27,8 @@ export default function PricesPage() {
   const [search, setSearch] = useState("");
   const [showFieldPicker, setShowFieldPicker] = useState(false);
   const [visibleFields, setVisibleFields] = useState(["gstRate", "dealerMargin", "esp"]);
-  const [asOf, setAsOf] = useState(PRICE_LIST_EFFECTIVE_FROM);
-  const [asOfText, setAsOfText] = useState("01/10/2026");
+  const [asOf, setAsOf] = useState(() => new Date().toISOString().slice(0, 10));
+  const [asOfText, setAsOfText] = useState(() => new Date().toLocaleDateString("en-GB"));
   const [showForm, setShowForm] = useState(false);
   const [variantKey, setVariantKey] = useState("");
   const [effectiveDate, setEffectiveDate] = useState("");
@@ -235,10 +235,10 @@ export default function PricesPage() {
         <div>
           <div className="eyebrow">STELLANTIS INDIA · PRODUCT INTELLIGENCE</div>
           <h1>Vehicle Price List</h1>
-          <p className="subtitle">Jeep and Citroën · Baseline effective 1 October 2026</p>
+          <p className="subtitle">Jeep and Citroën · Price history from 1 October 2026</p>
         </div>
         <div className="pricesHeaderActions">
-          <span className="pricesEffectiveBadge">Effective 01 Oct 2026</span>
+          <span className="pricesEffectiveBadge">Baseline effective 01 Oct 2026</span>
           <button type="button" className="primaryButton" onClick={openForm}>Schedule price change</button>
         </div>
       </header>
