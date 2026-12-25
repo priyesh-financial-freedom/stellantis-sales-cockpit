@@ -58,6 +58,7 @@ create table if not exists public.sales_cockpit_variant_price_history (
   variant_id uuid not null references public.sales_cockpit_product_variants(id) on delete restrict,
   effective_from date not null,
   price_components jsonb not null default '{}'::jsonb,
+  price_list_key text,
   source text not null default 'Manual entry',
   note text,
   created_at timestamptz not null default now(),
