@@ -140,6 +140,21 @@ export default function PricesPage() {
       });
   }, [variants, changes, asOf, model, search]);
 
+  const priceTimeline = useMemo(() => {
+    const dates = new Set([effectiveFrom]);
+    changes.forEach(change => {
+      if ((change.brand || "Jeep") === brand && change.prices?.esp != null && change.effectiveDate <= asOf) dates.add(change.effectiveDate);
+    });
+    return [...dates].sort((a, b) => a.localeCompare(b));
+  }, [brand, changes, effectiveFrom, asOf]);
+
+  const timelinePrice = (row, date) => {
+    const applicable = changes
+      .filter(change => (change.brand || "Jeep") === brand && change.variantKey === row.key && change.effectiveDate <= date && change.prices?.esp != null)
+      .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
+    return applicable.length ? Number(applicable[applicable.length - 1].prices.esp) : (row.esp == null ? null : Number(row.esp));
+  };
+
   const groupedPricedRows = useMemo(() => {
     const groups = new Map();
     for (const row of pricedRows) {
@@ -271,62 +286,38 @@ export default function PricesPage() {
       </section>
 
       <section className="pricesTableWrap">
-        <div className="pricesSectionHeading"><h2>Price list</h2><span>All amounts in INR</span></div>
-        <div className="pricesFieldPicker">
-          <button type="button" className="secondaryButton pricesFieldPickerButton" aria-expanded={showFieldPicker} onClick={() => setShowFieldPicker(open => !open)}>
-            Choose fields to display <span>{visibleFields.length} selected ▾</span>
-          </button>
-          {showFieldPicker && <div className="pricesFieldPickerMenu">
-            <div className="pricesFieldPickerActions"><strong>Displayed fields</strong><button type="button" className="textButton" onClick={() => setVisibleFields(["gstRate","basicPrice","gstBeforeNdp","ndp","dealerMargin","handlingCharges","totalGst","esp","accessoryKitMrp"])}>Select all</button><button type="button" className="textButton" onClick={() => setVisibleFields([])}>Clear</button></div>
-            {[
-              ["gstRate","GST"],["basicPrice","Basic Price"],["gstBeforeNdp","GST before NDP"],["ndp","NDP"],["dealerMargin","Dealer Margin"],["handlingCharges","Handling Charges"],["totalGst","Total GST"],["esp","ESP"],["accessoryKitMrp","Mandatory Primary Accessory Kit MRP (Inclusive GST)"],["priceStatus","Price status"]
-            ].map(([key,label]) => <label className="pricesFieldOption" key={key}><input type="checkbox" checked={visibleFields.includes(key)} onChange={event => setVisibleFields(previous => event.target.checked ? [...previous,key] : previous.filter(field => field !== key))} />{label}</label>)}
-          </div>}
+        <div className="pricesSectionHeading">
+          <h2>Price ladder</h2>
+          <span>All amounts in INR · Unchanged prices carry forward</span>
         </div>
-        <div className="pricesTableScroll pricesPrimaryTableScroll pricesDesktopComparison">
+        <div className="pricesTableScroll pricesPrimaryTableScroll">
           <table className="pricesTable pricesPrimaryTable">
-            <thead><tr><th>Model</th><th>Description / Variant</th>{visibleFields.map(key => <th key={key}>{({gstRate:"GST",basicPrice:"Basic Price",gstBeforeNdp:"GST before NDP",ndp:"NDP",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",totalGst:"Total GST",esp:"ESP",accessoryKitMrp:"Mandatory Primary Accessory Kit (MRP Inclusive GST)",priceStatus:"Price status"})[key]}</th>)}</tr></thead>
+            <thead>
+              <tr>
+                <th>Model / Variant</th>
+                {priceTimeline.map(date => <th key={date}>Price effective {dateLabel(date)}</th>)}
+              </tr>
+            </thead>
             <tbody>
-              {pricedRows.map(row => <tr key={row.key}>
-                <td data-label="Model"><strong>{row.model}</strong></td><td data-label="Description / Variant" className="priceVariantCell">{row.variant}</td>
-                {visibleFields.map(key => <td key={key} data-label={({gstRate:"GST",basicPrice:"Basic Price",gstBeforeNdp:"GST before NDP",ndp:"NDP",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",totalGst:"Total GST",esp:"ESP",accessoryKitMrp:"Primary Accessory Kit MRP",priceStatus:"Price status"})[key]}>
-                  {key==="gstRate" ? ((row.gstRate ?? 0.4)*100).toFixed(0)+"%" :
-                   key==="previousEspEffectiveFrom" || key==="currentEspEffectiveFrom" ? dateLabel(row[key]) :
-                   key==="espMovement" ? (row.espMovement == null ? "—" : (row.espMovement > 0 ? "+" : "") + money(row.espMovement)) :
-                   key==="priceStatus" ? (row.latestChange ? <span className="priceChangeTag">Revised · {dateLabel(row.latestChange.effectiveDate)}</span> : <span className="priceBaselineTag">Baseline</span>) :
-                   money(row[key])}
-                </td>)}
-              </tr>)}
-              {!pricedRows.length && <tr><td colSpan={2+visibleFields.length} className="pricesEmptyCell">No variants match these filters.</td></tr>}
+              {pricedRows.filter(row => priceTimeline.some(date => timelinePrice(row, date) > 0)).map(row => (
+                <tr key={row.key}>
+                  <td className="priceVariantCell"><strong>{row.model}</strong><br />{row.variant}</td>
+                  {priceTimeline.map((date, index) => {
+                    const value = timelinePrice(row, date);
+                    const previous = index > 0 ? timelinePrice(row, priceTimeline[index - 1]) : null;
+                    const difference = value != null && previous != null ? value - previous : 0;
+                    return (
+                      <td key={date} className="priceLadderValue">
+                        <strong>{money(value)}</strong>
+                        {difference !== 0 && <small className={difference > 0 ? "priceLadderIncrease" : "priceLadderDecrease"}>{difference > 0 ? "Increase " : "Decrease "}{money(Math.abs(difference))}</small>}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+              {!pricedRows.some(row => priceTimeline.some(date => timelinePrice(row, date) > 0)) && <tr><td colSpan={1 + priceTimeline.length} className="pricesEmptyCell">No priced variants match these filters.</td></tr>}
             </tbody>
           </table>
-        </div>
-        <div className="pricesMobileGroups">
-          {groupedPricedRows.map(group => (
-            <section className="pricesMobileGroup" key={group.name}>
-              <h3 className="pricesMobileModelHeading">{group.name}<span>{group.rows.length} {group.rows.length === 1 ? "variant" : "variants"}</span></h3>
-              <div className="pricesMobileVariantList">
-                {group.rows.map(row => (
-                  <article className="pricesMobileVariantCard" key={row.key}>
-                    <div className="pricesMobileVariantTop">
-                      <h4>{row.variant}</h4>
-                      {visibleFields.includes("gstRate") && <div className="pricesMobileGst"><span>GST</span><strong>{((row.gstRate ?? 0.4)*100).toFixed(0)}%</strong></div>}
-                    </div>
-                    <div className="pricesMobileVariantDetails">
-                      {visibleFields.filter(key => key !== "gstRate").map(key => (
-                        <div className="pricesMobileDetail" key={key}>
-                          <span>{({basicPrice:"Basic Price",gstBeforeNdp:"GST before NDP",ndp:"NDP",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",totalGst:"Total GST",esp:"ESP",accessoryKitMrp:"Accessory Kit MRP",priceStatus:"Price status"})[key] || key}</span>
-                          <strong>{key==="priceStatus" ? (row.latestChange ? "Revised · " + dateLabel(row.latestChange.effectiveDate) : "Baseline") : key==="previousEspEffectiveFrom" || key==="currentEspEffectiveFrom" ? dateLabel(row[key]) : key==="espMovement" ? (row.espMovement == null ? "—" : (row.espMovement > 0 ? "+" : "") + money(row.espMovement)) : money(row[key])}</strong>
-                        </div>
-                      ))}
-                      {!visibleFields.some(key => key !== "gstRate") && <span className="pricesMobileNoDetails">No additional fields selected</span>}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          ))}
-          {!groupedPricedRows.length && <div className="pricesMobileEmpty">No variants match these filters.</div>}
         </div>
       </section>
 
