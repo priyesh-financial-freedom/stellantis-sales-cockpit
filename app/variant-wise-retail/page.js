@@ -18,14 +18,13 @@ export default function VariantWiseRetailPage() {
         const { data, error } = await supabase
           .from("sales_cockpit_variant_monthly")
           .select("brand,model_name,variant_name,sales_year,sales_month,units")
-          .ilike("brand","Citro%").eq("sales_type","Retail").eq("sales_year",2026)
+          .in("brand",["Jeep","Citroën"]).eq("sales_type","Retail").eq("sales_year",2026)
           .order("model_name").order("variant_name").order("sales_month")
           .range(0,4999);
         if (error) throw error;
         const grouped = new Map();
         (data || []).forEach(row => {
           const brandName = String(row.brand || "").normalize("NFC");
-          if (!brandName.toLocaleLowerCase().startsWith("citro")) return;
           let modelName = String(row.model_name || "").trim();
           let variantName = String(row.variant_name || "").trim();
           // The live source stores Aircross seating configuration in the variant
@@ -64,12 +63,11 @@ export default function VariantWiseRetailPage() {
           if (monthIndex >= 0 && monthIndex < 12) grouped.get(key).months[monthIndex] = Number(row.units);
         });
         if (active) {
-          const jeepRows = STATIC_RETAIL_VARIANTS.filter(row => row.brand === "Jeep");
-          setVariantRows([...jeepRows,...grouped.values()]);
-          setDataError(grouped.size ? "" : "Live Citroën retail records were not returned. The page is not substituting the old zero-filled baseline.");
+          setVariantRows([...grouped.values()]);
+          setDataError(grouped.size ? "" : "No live Jeep or Citroën retail records were returned.");
         }
       } catch (err) {
-        if (active) { setVariantRows(STATIC_RETAIL_VARIANTS.filter(row => row.brand === "Jeep")); setDataError("Live Citroën retail data could not be loaded: " + (err.message || "unknown error")); }
+        if (active) { setVariantRows(STATIC_RETAIL_VARIANTS); setDataError("Live variant retail data could not be loaded; showing the stored fallback data. " + (err.message || "unknown error")); }
       } finally {
         if (active) setDataLoading(false);
       }
