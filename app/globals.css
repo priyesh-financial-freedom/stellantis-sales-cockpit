@@ -7115,3 +7115,12 @@ html[data-theme="dark"] .rtoRetailPage .rtoTotalBlock .rtoBrandHeading th { back
 .productMasterVariantRow small{margin-top:4px;color:var(--muted, #687583);font-size:11px}
 .productMasterVariantRow>span{font-size:12px;color:var(--muted, #687583)}
 @media(max-width:760px){.productMasterForms{grid-template-columns:1fr}.productMasterForm,.productMasterList{padding:15px}.productMasterList .sectionHeading{align-items:flex-start;flex-direction:column}.productMasterFilters{width:100%}.productMasterFilters select{flex:1;min-width:0}.productMasterModelHead{align-items:flex-start}.productMasterVariantRows{padding-left:0}.productMasterVariantRow{grid-template-columns:minmax(0,1fr) 100px;gap:8px}.productMasterVariantRow>span{display:none}.productMasterVariantRow select{grid-column:1/-1}.productMasterDateGrid{grid-template-columns:1fr}}
+
+
+/* Price ladder: keep the movement directly below the effective ESP. */
+.pricesPage .priceLadderValue strong { display:block; font-size:13px; font-weight:750; color:var(--text,#20262d); }
+.pricesPage .priceLadderValue small { display:block; margin-top:4px; font-size:11px; font-weight:700; white-space:nowrap; }
+.pricesPage .priceLadderIncrease { color:#16804a; }
+.pricesPage .priceLadderDecrease { color:#b54738; }
+.pricesPage .pricesPrimaryTable th:not(:first-child),
+.pricesPage .pricesPrimaryTable td.priceLadderValue { min-width:150px; }
