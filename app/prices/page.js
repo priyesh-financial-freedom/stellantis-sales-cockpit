@@ -59,15 +59,15 @@ export default function PricesPage() {
         const master = await loadProductMaster();
         if (!active) return;
         setProductMaster(master);
-        const historyResult = await supabase.from("sales_cockpit_variant_price_history").select("id,variant_id,effective_from,price_components,note,source").order("effective_from", { ascending: true });
+        const historyResult = await supabase.from("sales_cockpit_variant_price_history").select("id,variant_id,effective_from,price_components,price_list_key,note,source").order("effective_from", { ascending: true });
         if (historyResult.error) throw historyResult.error;
         const sharedChanges = (historyResult.data || []).flatMap(item => {
           const variantRecord = master.variants.find(v => v.id === item.variant_id);
           const modelRecord = master.models.find(m => m.id === variantRecord?.model_id);
           if (!variantRecord || !modelRecord) return [];
-          const variantKey = modelRecord.brand === "Jeep"
+          const variantKey = item.price_list_key || (modelRecord.brand === "Jeep"
             ? modelRecord.model_name + "||" + variantRecord.variant_name
-            : "Citroën||" + modelRecord.model_name + "||" + variantRecord.variant_name + "||||";
+            : "Citroën||" + modelRecord.model_name + "||" + variantRecord.variant_name + "||||");
           return [{ id: item.id, brand: modelRecord.brand, model: modelRecord.model_name, variant: variantRecord.variant_name, variantKey, effectiveDate: item.effective_from, prices: item.price_components || {}, note: item.note || "", persisted: true, source: item.source }];
         });
         if (active && sharedChanges.length) {
@@ -203,7 +203,7 @@ export default function PricesPage() {
       setProductMaster(previous => ({ ...previous, variants: [...previous.variants, variantRecord] }));
     }
     const saved = await supabase.from("sales_cockpit_variant_price_history").insert({
-      variant_id: variantRecord.id, effective_from: effectiveDate, price_components: prices, source: "Price List", note: note.trim() || null
+      variant_id: variantRecord.id, effective_from: effectiveDate, price_components: prices, price_list_key: variantKey, source: "Price List", note: note.trim() || null
     }).select("id").single();
     if (saved.error) { setError(saved.error.message); return; }
     setChanges(previous => [...previous, {
