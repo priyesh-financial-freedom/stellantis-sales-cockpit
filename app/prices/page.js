@@ -110,7 +110,6 @@ export default function PricesPage() {
     key: brand === "Jeep" ? row.model + "||" + row.variant : "Citroën||" + row.model + "||" + row.variant + "||" + (row.seating || "") + "||" + (row.option || "") + "||" + (row.vibePack || ""),
     variant: [row.variant, row.seating, row.option, row.vibePack].filter(Boolean).join(" · ")
   })), [baseline, brand]);
-  const models = useMemo(() => ["All", ...new Set(variants.map(row => row.model))], [variants]);
   const selectedVariant = variants.find(row => row.key === variantKey);
 
   const pricedRows = useMemo(() => {
@@ -128,7 +127,8 @@ export default function PricesPage() {
       const gstBeforeNdp = effectivePrices.basicPrice == null || gstRate == null ? null : Math.round(effectivePrices.basicPrice * gstRate);
       const totalGst = effectivePrices.totalGst ?? base.totalGst ?? (gstBeforeNdp == null ? null : Math.round(gstBeforeNdp + dealerMargin * gstRate + (handlingCharges || 0) * gstRate));
       return { ...base, ...effectivePrices, gstRate, dealerMargin, handlingCharges, gstBeforeNdp, totalGst, latestChange: latest || null };
-    }).filter(row => (model === "All" || row.model === model) &&
+    }).filter(row => Number(row.esp) > 0 &&
+      (model === "All" || row.model === model) &&
       (row.variant + " " + row.model).toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => {
         const priceA = Number(a.esp);
@@ -139,6 +139,8 @@ export default function PricesPage() {
         return priceA - priceB || a.variant.localeCompare(b.variant);
       });
   }, [variants, changes, asOf, model, search]);
+
+  const models = useMemo(() => ["All", ...new Set(pricedRows.map(row => row.model))], [pricedRows]);
 
   const groupedPricedRows = useMemo(() => {
     const groups = new Map();
