@@ -7091,3 +7091,27 @@ html[data-theme="dark"] .rtoRetailPage .rtoTotalBlock .rtoBrandHeading th { back
     color:#ffffff;
   }
 }
+
+
+/* Dynamic product master */
+.productMasterForms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0}
+.productMasterForm,.productMasterList{background:var(--card, #fff);border:1px solid var(--border, #dce2e8);border-radius:14px;padding:20px;min-width:0}
+.productMasterForm{display:flex;flex-direction:column;gap:13px}
+.productMasterForm .sectionHeading{margin:0 0 4px}
+.productMasterForm label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--foreground, #202a35)}
+.productMasterForm input,.productMasterForm select,.productMasterForm textarea,.productMasterFilters select,.productMasterModelHead select,.productMasterVariantRow select{width:100%;min-width:0;border:1px solid var(--border, #dce2e8);border-radius:8px;padding:10px 11px;background:var(--background, #fff);color:var(--foreground, #202a35);font:inherit}
+.productMasterDateGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.productMasterList{margin:22px 0}
+.productMasterFilters{display:flex;gap:8px;min-width:0}
+.productMasterFilters select{min-width:130px}
+.productMasterModel{border-top:1px solid var(--border, #dce2e8);padding:16px 0}
+.productMasterModelHead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.productMasterModelHead h3{margin:0 0 4px;font-size:17px}
+.productMasterModelHead p{margin:0;color:var(--muted, #687583);font-size:12px}
+.productMasterModelHead select{max-width:160px}
+.productMasterVariantRows{padding:8px 0 0 18px}
+.productMasterVariantRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,130px) minmax(130px,160px);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border, #e5e9ee)}
+.productMasterVariantRow strong,.productMasterVariantRow small{display:block}
+.productMasterVariantRow small{margin-top:4px;color:var(--muted, #687583);font-size:11px}
+.productMasterVariantRow>span{font-size:12px;color:var(--muted, #687583)}
+@media(max-width:760px){.productMasterForms{grid-template-columns:1fr}.productMasterForm,.productMasterList{padding:15px}.productMasterList .sectionHeading{align-items:flex-start;flex-direction:column}.productMasterFilters{width:100%}.productMasterFilters select{flex:1;min-width:0}.productMasterModelHead{align-items:flex-start}.productMasterVariantRows{padding-left:0}.productMasterVariantRow{grid-template-columns:minmax(0,1fr) 100px;gap:8px}.productMasterVariantRow>span{display:none}.productMasterVariantRow select{grid-column:1/-1}.productMasterDateGrid{grid-template-columns:1fr}}
