@@ -48,7 +48,14 @@ export default function PricesPage() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) setChanges(JSON.parse(saved));
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Remove legacy bulletin-seeded browser entries; retain genuine manual revisions.
+        const cleaned = Array.isArray(parsed) ? parsed.filter(change =>
+          !/bulletin|nov(?:ember)?[ -]?2026/i.test([change.note, change.source].filter(Boolean).join(" "))
+        ) : [];
+        setChanges(cleaned);
+      }
     } catch { /* Baseline list remains available if local storage is unavailable. */ }
     setLoaded(true);
   }, []);
@@ -123,13 +130,15 @@ export default function PricesPage() {
         basicPrice: base.basicPrice, gstRate: base.gstRate ?? 0.4, dealerMargin: base.dealerMargin, ndp: base.ndp, esp: base.esp, accessoryKitMrp: base.accessoryKitMrp
       });
       const latest = applicable[applicable.length - 1];
+      const hasPriceData = [effectivePrices.basicPrice, effectivePrices.ndp, effectivePrices.esp, effectivePrices.dealerMargin, effectivePrices.totalGst, effectivePrices.accessoryKitMrp, effectivePrices.handlingCharges]
+        .some(value => value != null && value !== "" && Number.isFinite(Number(value)));
       const gstRate = effectivePrices.gstRate ?? (effectivePrices.basicPrice != null ? 0.4 : null);
-      const dealerMargin = effectivePrices.dealerMargin ?? 0;
+      const dealerMargin = effectivePrices.dealerMargin ?? null;
       const handlingCharges = effectivePrices.handlingCharges ?? base.handlingCharges ?? (effectivePrices.basicPrice != null ? 1000 : null);
       const gstBeforeNdp = effectivePrices.basicPrice == null || gstRate == null ? null : Math.round(effectivePrices.basicPrice * gstRate);
       const totalGst = effectivePrices.totalGst ?? base.totalGst ?? (gstBeforeNdp == null ? null : Math.round(gstBeforeNdp + dealerMargin * gstRate + (handlingCharges || 0) * gstRate));
-      return { ...base, ...effectivePrices, gstRate, dealerMargin, handlingCharges, gstBeforeNdp, totalGst, latestChange: latest || null };
-    }).filter(row => (model === "All" || row.model === model) &&
+      return { ...base, ...effectivePrices, gstRate, dealerMargin, handlingCharges, gstBeforeNdp, totalGst, latestChange: latest || null, hasPriceData };
+    }).filter(row => row.hasPriceData && (model === "All" || row.model === model) &&
       (row.variant + " " + row.model).toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => {
         const priceA = Number(a.esp);
@@ -226,7 +235,7 @@ export default function PricesPage() {
       setProductMaster(previous => ({ ...previous, variants: [...previous.variants, variantRecord] }));
     }
     const saved = await supabase.from("sales_cockpit_variant_price_history").insert({
-      variant_id: variantRecord.id, effective_from: effectiveDate, price_components: prices, price_list_key: variantKey, source: "Price List", note: note.trim() || null
+      variant_id: variantRecord.id, effective_from: effectiveDate, price_components: prices, price_list_key: variantKey, source: "Manual", note: note.trim() || null
     }).select("id").single();
     if (saved.error) { setError(saved.error.message); return; }
     setChanges(previous => [...previous, {
@@ -252,7 +261,7 @@ export default function PricesPage() {
         <div>
           <div className="eyebrow">STELLANTIS INDIA · PRODUCT INTELLIGENCE</div>
           <h1>Vehicle Price List</h1>
-          <p className="subtitle">Jeep and Citroën · Price history from 1 October 2026</p>
+          <p className="subtitle">Jeep and Citroën · Effective-dated price reference</p>
         </div>
         <div className="pricesHeaderActions">
           <span className="pricesEffectiveBadge">Baseline effective 01 Oct 2026</span>
@@ -314,7 +323,7 @@ export default function PricesPage() {
               {pricedRows.map(row => <tr key={row.key}>
                 <td data-label="Model"><strong>{row.model}</strong></td><td data-label="Description / Variant" className="priceVariantCell">{row.variant}</td>
                 {visibleFields.map(key => <td key={key} data-label={({gstRate:"GST",basicPrice:"Basic Price",gstBeforeNdp:"GST before NDP",ndp:"NDP",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",totalGst:"Total GST",esp:"ESP",accessoryKitMrp:"Primary Accessory Kit MRP",priceStatus:"Price status"})[key]}>
-                  {key==="gstRate" ? ((row.gstRate ?? 0.4)*100).toFixed(0)+"%" :
+                  {key==="gstRate" ? (row.gstRate == null ? "—" : (row.gstRate*100).toFixed(0)+"%") :
                    key==="priceStatus" ? (row.latestChange ? <span className="priceChangeTag">Revised · {dateLabel(row.latestChange.effectiveDate)}</span> : <span className="priceBaselineTag">Baseline</span>) :
                    money(row[key])}
                 </td>)}
@@ -332,7 +341,7 @@ export default function PricesPage() {
                   <article className="pricesMobileVariantCard" key={row.key}>
                     <div className="pricesMobileVariantTop">
                       <h4>{row.variant}</h4>
-                      {visibleFields.includes("gstRate") && <div className="pricesMobileGst"><span>GST</span><strong>{((row.gstRate ?? 0.4)*100).toFixed(0)}%</strong></div>}
+                      {visibleFields.includes("gstRate") && <div className="pricesMobileGst"><span>GST</span><strong>{row.gstRate == null ? "—" : (row.gstRate*100).toFixed(0)+"%"}</strong></div>}
                     </div>
                     <div className="pricesMobileVariantDetails">
                       {visibleFields.filter(key => key !== "gstRate").map(key => (
