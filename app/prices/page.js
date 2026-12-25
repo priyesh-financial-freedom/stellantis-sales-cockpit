@@ -153,6 +153,12 @@ export default function PricesPage() {
     .filter(change => variants.some(row => row.key === change.variantKey) && change.effectiveDate > asOf)
     .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)), [changes, asOf, variants]);
 
+  const visibleChanges = useMemo(() => changes.filter(change =>
+    (change.brand || "Jeep") === brand &&
+    (model === "All" || change.model === model) &&
+    (change.model + " " + change.variant).toLowerCase().includes(search.toLowerCase())
+  ).sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)), [changes, brand, model, search]);
+
   function openForm() {
     setVariantKey("");
     setEffectiveDate("");
@@ -323,17 +329,17 @@ export default function PricesPage() {
       </section>
 
       <section className="pricesTableWrap pricesChangeRegister">
-        <div className="pricesSectionHeading"><h2>Price change register</h2><button type="button" className="secondaryButton" onClick={exportChanges} disabled={!changes.length}>Export change register</button></div>
-        {changes.length ? <div className="pricesTableScroll"><table className="pricesTable">
+        <div className="pricesSectionHeading"><h2>Price journey / change register</h2><button type="button" className="secondaryButton" onClick={exportChanges} disabled={!changes.length}>Export change register</button></div>
+        {visibleChanges.length ? <div className="pricesTableScroll"><table className="pricesTable">
           <thead><tr><th>Effective from</th><th>Brand</th><th>Model / Variant</th><th>Revised fields</th><th>Notes</th><th></th></tr></thead>
-          <tbody>{[...changes].sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)).map(change => <tr key={change.id}>
+          <tbody>{visibleChanges.map(change => <tr key={change.id}>
             <td>{dateLabel(change.effectiveDate)}{change.effectiveDate > new Date().toISOString().slice(0,10) && <span className="priceChangeTag">Upcoming</span>}</td>
             <td>{change.brand || "Jeep"}</td><td><strong>{change.model}</strong><br />{change.variant}</td>
             <td>{Object.entries(change.prices).map(([key,value]) => <div key={key}>{({basicPrice:"Basic Price",gstRate:"GST",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",ndp:"NDP",esp:"ESP",accessoryKitMrp:"Accessory Kit MRP"})[key]}: {money(value)}</div>)}</td>
             <td>{change.note || "—"}</td>
             <td>{change.persisted ? <span className="pricesFormHelp">Recorded</span> : <button type="button" className="textButton" onClick={() => { if (window.confirm("Delete this scheduled change?")) setChanges(previous=>previous.filter(item=>item.id!==change.id)); }}>Delete</button>}</td>
           </tr>)}</tbody>
-        </table></div> : <p className="pricesEmptyCell">No price changes scheduled yet.</p>}
+        </table></div> : <p className="pricesEmptyCell">No price changes match the selected brand, model or variant.</p>}
       </section>
 
       <p className="pricesStorageNote">Price revisions are stored in the shared product database with effective dates. Earlier browser-only entries remain available in this browser and can be exported.</p>
