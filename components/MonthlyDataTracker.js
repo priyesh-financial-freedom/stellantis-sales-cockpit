@@ -106,9 +106,7 @@ export default function MonthlyDataTracker() {
     <section className="monthlyTracker">
       <div className="monthlyTrackerHeading">
         <div>
-          <div className="eyebrow">MONTH-END CONTROL</div>
           <h2>Monthly Data Update Tracker</h2>
-          <p className="subtitle">Expected quantities are benchmarked against October 2026 and can be changed for an individual month.</p>
         </div>
         <div className="monthlyTrackerControls">
           <label htmlFor="tracker-month">Month</label>
@@ -116,13 +114,13 @@ export default function MonthlyDataTracker() {
         </div>
       </div>
       <div className="monthlyTrackerProgress">
-        <div><strong>{done} of {ITEMS.length} completed</strong><span>{percent}%</span></div>
+        <div><strong>{done}/{ITEMS.length} complete</strong><span>{percent}%</span></div>
         <div className="monthlyTrackerProgressTrack"><span style={{ width: percent + "%" }} /></div>
       </div>
       {error && <div className="errorBanner">{error}</div>}
       <div className="monthlyTrackerTableWrap">
         <table className="monthlyTrackerTable">
-          <thead><tr><th>Monthly data point</th><th>Expected (Oct benchmark)</th><th>Received</th><th>Checkpoint</th></tr></thead>
+          <thead><tr><th>Monthly data point</th><th>Expected</th><th>Received</th><th>Checkpoint</th></tr></thead>
           <tbody>
             {ITEMS.map(item => {
               const expected = expectedFor(item);
@@ -130,7 +128,7 @@ export default function MonthlyDataTracker() {
               const complete = expected !== "" && received != null && received === expected;
               const mismatch = expected !== "" && received != null && received > expected;
               return <tr key={item.key}>
-                <td><strong>{item.label}</strong>{checkpoints[item.key]?.notes && month === "2026-11-01" && <small>{checkpoints[item.key].notes}</small>}</td>
+                <td>{item.label}</td>
                 <td><input className="monthlyTrackerNumber" aria-label={item.label + " expected"} type="number" min="0" step="1" value={expected} disabled={loading || saving === item.key} onChange={event => {
                   const value = event.target.value === "" ? "" : Math.max(0, Math.floor(Number(event.target.value)));
                   setCheckpoints(current => ({ ...current, [item.key]: { ...(current[item.key] || {}), expected_count: value === "" ? null : value } }));
@@ -142,7 +140,6 @@ export default function MonthlyDataTracker() {
           </tbody>
         </table>
       </div>
-      <p className="monthlyTrackerFootnote">Received is counted automatically from source records. Expected defaults to the corresponding October 2026 record count for every monitored category. Change an expected quantity when the reporting requirement changes; the override is saved for that month only. Done means Received exactly matches Expected.</p>
     </section>
   );
 }
