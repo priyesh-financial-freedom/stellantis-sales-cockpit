@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { MODEL_NAMES, MODEL_YEARS, MODEL_CACHE_KEY, buildModelSummary, loadModelMonthlyData } from "../../lib/modelData";
-import { loadProductMaster, groupModelsByBrand } from "../../lib/productMaster";
 import { readClientCache } from "../../lib/clientCache";
 import MultiSelect from "../../components/MultiSelect";
 import { supabase } from "../../lib/supabase";
@@ -177,12 +176,6 @@ export default function ModelWiseClient({ brand }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [draft, setDraft] = useState(null);
-  const [modelsByBrand, setModelsByBrand] = useState(MODEL_NAMES);
-  useEffect(() => {
-    let active = true;
-    loadProductMaster().then(data => { if (active) setModelsByBrand(groupModelsByBrand(data.models)); }).catch(() => {});
-    return () => { active = false; };
-  }, []);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 180);
     onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
@@ -273,7 +266,7 @@ export default function ModelWiseClient({ brand }) {
   }, [period]);
 
   const periodSelectorLabel = period === "Monthly" ? "Month" : period === "Quarterly" ? "Quarter" : period === "Half-Yearly" ? "Half-Year" : "Period";
-  const allModels = modelsByBrand[brand] || MODEL_NAMES[brand] || [];
+  const allModels = MODEL_NAMES[brand] || [];
   const models = selectedModels.length === 0 ? allModels : allModels.filter((model) => selectedModels.includes(model));
   const modelLabel = selectedModels.length === 0 ? "All" : selectedModels.length === 1 ? selectedModels[0] : `${selectedModels.length} selected`;
   const detailYears = year.length === 0 ? MODEL_YEARS.map(String) : year.map(String);

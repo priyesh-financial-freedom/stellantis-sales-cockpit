@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 import { MODEL_NAMES, MODEL_YEARS, MODEL_PERIODS } from "../../lib/modelData";
-import { loadProductMaster, groupModelsByBrand } from "../../lib/productMaster";
 import { clearClientCache } from "../../lib/clientCache";
 import { MODEL_CACHE_KEY } from "../../lib/modelData";
 import MultiSelect from "../../components/MultiSelect";
@@ -340,8 +339,6 @@ export default function DataEntryPage() {
   const [month, setMonth] = useState("Oct");
   const [units, setUnits] = useState("");
   const [variantName, setVariantName] = useState("");
-  const [productMaster, setProductMaster] = useState({ models: [], variants: [] });
-  const [modelOptionsByBrand, setModelOptionsByBrand] = useState(MODEL_NAMES);
 
   // Filter selections are independent from manual-entry fields so multiple
   // records can be exported without changing the record being entered.
@@ -355,19 +352,12 @@ export default function DataEntryPage() {
   const [recent, setRecent] = useState([]);
   const fileRef = useRef(null);
 
-  const models = modelOptionsByBrand[brand] || MODEL_NAMES[brand] || [];
+  const models = MODEL_NAMES[brand] || [];
   const filterModelOptions = useMemo(() => {
     const selectedBrands = filterBrands.length ? filterBrands : MODEL_BRANDS;
-    return [...new Set(selectedBrands.flatMap(item => modelOptionsByBrand[item] || MODEL_NAMES[item] || []))];
+    return [...new Set(selectedBrands.flatMap(item => MODEL_NAMES[item] || []))];
   }, [filterBrands]);
   const exportOnly = dataset === "Industry History" || dataset === "Manufacturer History" || dataset === "Retail Sales";
-
-  useEffect(() => {
-    loadProductMaster().then(data => {
-      setProductMaster(data);
-      setModelOptionsByBrand(groupModelsByBrand(data.models, false));
-    }).catch(err => setError("Could not load product master: " + err.message));
-  }, []);
   const templateAvailable = Boolean(TEMPLATE_SCHEMAS[dataset]);
 
   useEffect(() => {
@@ -424,10 +414,7 @@ export default function DataEntryPage() {
         const salesMonth = MODEL_PERIODS.indexOf(month) + 1;
         const numericUnits = numberOrNull(units);
         if (!MODEL_BRANDS.includes(brand) || !model || !variantName.trim() || !["Bookings","Retail","Wholesale"].includes(salesType) || !salesMonth || numericUnits === null) throw new Error("Complete all variant fields and enter valid units.");
-        const modelRecord = productMaster.models.find(item => item.brand === brand && item.model_name === model);
-        const variantRecord = productMaster.variants.find(item => item.model_id === modelRecord?.id && item.variant_name.toLowerCase() === variantName.trim().toLowerCase());
-        if (!modelRecord || !variantRecord) throw new Error("This model/variant is not in the Product Master. Add it under Model & Variant Master before entering sales.");
-        const payload = {brand,model_name:model,variant_name:variantRecord.variant_name,model_id:modelRecord.id,variant_id:variantRecord.id,sales_type:salesType,sales_year:Number(year),sales_month:salesMonth,units:numericUnits,source:"Manual entry",updated_at:new Date().toISOString()};
+        const payload = {brand,model_name:model,variant_name:variantName.trim(),sales_type:salesType,sales_year:Number(year),sales_month:salesMonth,units:numericUnits,source:"Manual entry",updated_at:new Date().toISOString()};
         const result = await supabase.from("sales_cockpit_variant_monthly").upsert(payload,{onConflict:"brand,model_name,variant_name,sales_type,sales_year,sales_month"});
         if (result.error) throw result.error;
         setMessage("Variant monthly record saved / updated.");
@@ -478,9 +465,7 @@ export default function DataEntryPage() {
           .eq("brand", brand).eq("sales_type", salesType).eq("model_name", model)
           .eq("sales_year", Number(year)).eq("sales_month", salesMonth).maybeSingle();
         if (found.error) throw found.error;
-        const modelRecord = productMaster.models.find(item => item.brand === brand && item.model_name === model && item.status !== "Discontinued");
-        if (!modelRecord) throw new Error("This model is not active in the Product Master. Add or activate it before entering sales.");
-        const payload = { brand, model_id: modelRecord.id, sales_type: salesType, model_name: model, sales_year: Number(year), sales_month: salesMonth, units: numericUnits };
+        const payload = { brand, sales_type: salesType, model_name: model, sales_year: Number(year), sales_month: salesMonth, units: numericUnits };
         if (found.data?.id) {
           const result = await supabase.from("sales_cockpit_model_monthly").update(payload).eq("id", found.data.id);
           if (result.error) throw result.error;
@@ -718,7 +703,7 @@ export default function DataEntryPage() {
         } else if (dataset === "Variant Monthly") {
           const monthNum = Number(row.sales_month);
           if (!MODEL_BRANDS.includes(row.brand)) rowErrors.push("Row " + line + ": brand must be Jeep or Citroën.");
-          if (!(modelOptionsByBrand[row.brand] || MODEL_NAMES[row.brand] || []).includes(row.model_name)) rowErrors.push("Row " + line + ": invalid model for brand.");
+          if (!(MODEL_NAMES[row.brand] || []).includes(row.model_name)) rowErrors.push("Row " + line + ": invalid model for brand.");
           if (!row.variant_name?.trim()) rowErrors.push("Row " + line + ": variant_name is required.");
           if (!["Bookings","Retail","Wholesale"].includes(row.sales_type)) rowErrors.push("Row " + line + ": invalid sales_type.");
           if (!integer(row.sales_year) || Number(row.sales_year) < 2021 || Number(row.sales_year) > 2035) rowErrors.push("Row " + line + ": invalid sales_year.");
@@ -782,10 +767,7 @@ export default function DataEntryPage() {
             if (result.error) throw result.error;
           }
         } else if (dataset === "Variant Monthly") {
-          const modelRecord = productMaster.models.find(item => item.brand === row.brand && item.model_name === row.model_name && item.status !== "Discontinued");
-          const variantRecord = productMaster.variants.find(item => item.model_id === modelRecord?.id && item.variant_name.toLowerCase() === row.variant_name.trim().toLowerCase() && item.status !== "Discontinued");
-          if (!modelRecord || !variantRecord) throw new Error("CSV row " + line + " references a model/variant missing from Product Master. Add it before importing.");
-          const payload = {brand:row.brand,model_name:row.model_name,variant_name:variantRecord.variant_name,model_id:modelRecord.id,variant_id:variantRecord.id,sales_type:row.sales_type,sales_year:Number(row.sales_year),sales_month:Number(row.sales_month),units:Number(row.units),source:"CSV import",updated_at:new Date().toISOString()};
+          const payload = {brand:row.brand,model_name:row.model_name,variant_name:row.variant_name.trim(),sales_type:row.sales_type,sales_year:Number(row.sales_year),sales_month:Number(row.sales_month),units:Number(row.units),source:"CSV import",updated_at:new Date().toISOString()};
           const result = await supabase.from("sales_cockpit_variant_monthly").upsert(payload,{onConflict:"brand,model_name,variant_name,sales_type,sales_year,sales_month"});
           if (result.error) throw result.error;
         } else if (dataset === "Model Monthly") {

@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import CockpitNavigation from "../../components/CockpitNavigation";
-import { supabase } from "../../lib/supabase";
-import { loadProductMaster } from "../../lib/productMaster";
 import { JEEP_PRICE_BASELINE, PRICE_LIST_EFFECTIVE_FROM } from "../../lib/jeepPriceList";
 import { CITROEN_PRICE_BASELINE, CITROEN_PRICE_LIST_EFFECTIVE_FROM } from "../../lib/citroenPriceList";
 
@@ -42,7 +40,6 @@ export default function PricesPage() {
   const [accessory, setAccessory] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
-  const [productMaster, setProductMaster] = useState({ models: [], variants: [] });
 
   useEffect(() => {
     try {
@@ -53,64 +50,19 @@ export default function PricesPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    async function loadSharedPriceHistory() {
-      try {
-        const master = await loadProductMaster();
-        if (!active) return;
-        setProductMaster(master);
-        const historyResult = await supabase.from("sales_cockpit_variant_price_history").select("id,variant_id,effective_from,price_components,price_list_key,note,source").order("effective_from", { ascending: true });
-        if (historyResult.error) throw historyResult.error;
-        const sharedChanges = (historyResult.data || []).flatMap(item => {
-          const variantRecord = master.variants.find(v => v.id === item.variant_id);
-          const modelRecord = master.models.find(m => m.id === variantRecord?.model_id);
-          if (!variantRecord || !modelRecord) return [];
-          const variantKey = item.price_list_key || (modelRecord.brand === "Jeep"
-            ? modelRecord.model_name + "||" + variantRecord.variant_name
-            : "Citroën||" + modelRecord.model_name + "||" + variantRecord.variant_name + "||||");
-          return [{ id: item.id, brand: modelRecord.brand, model: modelRecord.model_name, variant: variantRecord.variant_name, variantKey, effectiveDate: item.effective_from, prices: item.price_components || {}, note: item.note || "", persisted: true, source: item.source }];
-        });
-        if (active && sharedChanges.length) {
-          setChanges(previous => {
-            const merged = new Map(previous.map(change => [change.id, change]));
-            sharedChanges.forEach(change => merged.set(change.id, change));
-            return [...merged.values()].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
-          });
-        }
-      } catch (err) {
-        if (active) setError("Shared price history could not be loaded: " + (err.message || "unknown error"));
-      }
-    }
-    loadSharedPriceHistory();
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
     if (!loaded) return;
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(changes)); }
     catch { setError("Unable to save changes in this browser. Export or copy the changes before leaving this page."); }
   }, [changes, loaded]);
 
-  const staticBaseline = brand === "Jeep" ? JEEP_PRICE_BASELINE : CITROEN_PRICE_BASELINE;
-  const baseline = useMemo(() => {
-    const known = new Set(staticBaseline.map(row => brand === "Jeep" ? row.model + "||" + row.variant : "Citroën||" + row.model + "||" + row.variant + "||" + (row.seating || "") + "||" + (row.option || "") + "||" + (row.vibePack || "")));
-    const modelById = new Map(productMaster.models.map(item => [item.id, item]));
-    const dynamic = productMaster.variants.flatMap(item => {
-      const modelRecord = modelById.get(item.model_id);
-      if (!modelRecord || modelRecord.brand !== brand) return [];
-      const key = brand === "Jeep" ? modelRecord.model_name + "||" + item.variant_name : "Citroën||" + modelRecord.model_name + "||" + item.variant_name + "||||";
-      if (known.has(key)) return [];
-      return [{ model: modelRecord.model_name, variant: item.variant_name, basicPrice: null, gstRate: null, dealerMargin: null, ndp: null, esp: null, accessoryKitMrp: null, handlingCharges: null, totalGst: null }];
-    });
-    return [...staticBaseline, ...dynamic];
-  }, [brand, productMaster, staticBaseline]);
+  const baseline = brand === "Jeep" ? JEEP_PRICE_BASELINE : CITROEN_PRICE_BASELINE;
   const effectiveFrom = brand === "Jeep" ? PRICE_LIST_EFFECTIVE_FROM : CITROEN_PRICE_LIST_EFFECTIVE_FROM;
   const variants = useMemo(() => baseline.map(row => ({
     ...row,
     key: brand === "Jeep" ? row.model + "||" + row.variant : "Citroën||" + row.model + "||" + row.variant + "||" + (row.seating || "") + "||" + (row.option || "") + "||" + (row.vibePack || ""),
     variant: [row.variant, row.seating, row.option, row.vibePack].filter(Boolean).join(" · ")
   })), [baseline, brand]);
-  const models = useMemo(() => ["All", ...new Set(variants.map(row => row.model))], [variants]);
+  const models = useMemo(() => ["All", ...new Set(baseline.map(row => row.model))], [baseline]);
   const selectedVariant = variants.find(row => row.key === variantKey);
 
   const pricedRows = useMemo(() => {
@@ -122,11 +74,11 @@ export default function PricesPage() {
         basicPrice: base.basicPrice, gstRate: base.gstRate ?? 0.4, dealerMargin: base.dealerMargin, ndp: base.ndp, esp: base.esp, accessoryKitMrp: base.accessoryKitMrp
       });
       const latest = applicable[applicable.length - 1];
-      const gstRate = effectivePrices.gstRate ?? (effectivePrices.basicPrice != null ? 0.4 : null);
+      const gstRate = effectivePrices.gstRate ?? 0.4;
       const dealerMargin = effectivePrices.dealerMargin ?? 0;
-      const handlingCharges = effectivePrices.handlingCharges ?? base.handlingCharges ?? (effectivePrices.basicPrice != null ? 1000 : null);
-      const gstBeforeNdp = effectivePrices.basicPrice == null || gstRate == null ? null : Math.round(effectivePrices.basicPrice * gstRate);
-      const totalGst = effectivePrices.totalGst ?? base.totalGst ?? (gstBeforeNdp == null ? null : Math.round(gstBeforeNdp + dealerMargin * gstRate + (handlingCharges || 0) * gstRate));
+      const handlingCharges = effectivePrices.handlingCharges ?? base.handlingCharges ?? 1000;
+      const gstBeforeNdp = Math.round(effectivePrices.basicPrice * gstRate);
+      const totalGst = effectivePrices.totalGst ?? base.totalGst ?? Math.round(gstBeforeNdp + dealerMargin * gstRate + handlingCharges * gstRate);
       return { ...base, ...effectivePrices, gstRate, dealerMargin, handlingCharges, gstBeforeNdp, totalGst, latestChange: latest || null };
     }).filter(row => (model === "All" || row.model === model) &&
       (row.variant + " " + row.model).toLowerCase().includes(search.toLowerCase()))
@@ -153,12 +105,6 @@ export default function PricesPage() {
     .filter(change => variants.some(row => row.key === change.variantKey) && change.effectiveDate > asOf)
     .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)), [changes, asOf, variants]);
 
-  const visibleChanges = useMemo(() => changes.filter(change =>
-    (change.brand || "Jeep") === brand &&
-    (model === "All" || change.model === model) &&
-    (change.model + " " + change.variant).toLowerCase().includes(search.toLowerCase())
-  ).sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)), [changes, brand, model, search]);
-
   function openForm() {
     setVariantKey("");
     setEffectiveDate("");
@@ -174,7 +120,7 @@ export default function PricesPage() {
     setShowForm(true);
   }
 
-  async function saveChange(event) {
+  function saveChange(event) {
     event.preventDefault();
     setError("");
     if (!selectedVariant || !effectiveDate) {
@@ -199,22 +145,10 @@ export default function PricesPage() {
     if (ndp !== "") prices.ndp = Number(ndp);
     if (esp !== "") prices.esp = Number(esp);
     if (accessory !== "") prices.accessoryKitMrp = Number(accessory);
-    const modelRecord = productMaster.models.find(item => item.brand === brand && item.model_name === selectedVariant.model);
-    if (!modelRecord) { setError("This model is not in Product Master. Add it before recording a price change."); return; }
-    let variantRecord = productMaster.variants.find(item => item.model_id === modelRecord.id && item.variant_name.toLowerCase() === selectedVariant.variant.toLowerCase());
-    if (!variantRecord) {
-      const created = await supabase.from("sales_cockpit_product_variants").insert({ model_id: modelRecord.id, variant_name: selectedVariant.variant, status: "Active" }).select("id,model_id,variant_name,status").single();
-      if (created.error) { setError(created.error.message); return; }
-      variantRecord = created.data;
-      setProductMaster(previous => ({ ...previous, variants: [...previous.variants, variantRecord] }));
-    }
-    const saved = await supabase.from("sales_cockpit_variant_price_history").insert({
-      variant_id: variantRecord.id, effective_from: effectiveDate, price_components: prices, price_list_key: variantKey, source: "Price List", note: note.trim() || null
-    }).select("id").single();
-    if (saved.error) { setError(saved.error.message); return; }
     setChanges(previous => [...previous, {
-      id: saved.data.id, brand, variantKey, model: selectedVariant.model, variant: selectedVariant.variant,
-      effectiveDate, prices, note: note.trim(), createdAt: new Date().toISOString(), persisted: true
+      id: (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()),
+      brand, variantKey, model: selectedVariant.model, variant: selectedVariant.variant,
+      effectiveDate, prices, note: note.trim(), createdAt: new Date().toISOString()
     }].sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate)));
     setShowForm(false);
   }
@@ -329,20 +263,20 @@ export default function PricesPage() {
       </section>
 
       <section className="pricesTableWrap pricesChangeRegister">
-        <div className="pricesSectionHeading"><h2>Price journey / change register</h2><button type="button" className="secondaryButton" onClick={exportChanges} disabled={!changes.length}>Export change register</button></div>
-        {visibleChanges.length ? <div className="pricesTableScroll"><table className="pricesTable">
+        <div className="pricesSectionHeading"><h2>Price change register</h2><button type="button" className="secondaryButton" onClick={exportChanges} disabled={!changes.length}>Export change register</button></div>
+        {changes.length ? <div className="pricesTableScroll"><table className="pricesTable">
           <thead><tr><th>Effective from</th><th>Brand</th><th>Model / Variant</th><th>Revised fields</th><th>Notes</th><th></th></tr></thead>
-          <tbody>{visibleChanges.map(change => <tr key={change.id}>
+          <tbody>{[...changes].sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)).map(change => <tr key={change.id}>
             <td>{dateLabel(change.effectiveDate)}{change.effectiveDate > new Date().toISOString().slice(0,10) && <span className="priceChangeTag">Upcoming</span>}</td>
             <td>{change.brand || "Jeep"}</td><td><strong>{change.model}</strong><br />{change.variant}</td>
             <td>{Object.entries(change.prices).map(([key,value]) => <div key={key}>{({basicPrice:"Basic Price",gstRate:"GST",dealerMargin:"Dealer Margin",handlingCharges:"Handling Charges",ndp:"NDP",esp:"ESP",accessoryKitMrp:"Accessory Kit MRP"})[key]}: {money(value)}</div>)}</td>
             <td>{change.note || "—"}</td>
-            <td>{change.persisted ? <span className="pricesFormHelp">Recorded</span> : <button type="button" className="textButton" onClick={() => { if (window.confirm("Delete this scheduled change?")) setChanges(previous=>previous.filter(item=>item.id!==change.id)); }}>Delete</button>}</td>
+            <td><button type="button" className="textButton" onClick={() => { if (window.confirm("Delete this scheduled change?")) setChanges(previous=>previous.filter(item=>item.id!==change.id)); }}>Delete</button></td>
           </tr>)}</tbody>
-        </table></div> : <p className="pricesEmptyCell">No price changes match the selected brand, model or variant.</p>}
+        </table></div> : <p className="pricesEmptyCell">No price changes scheduled yet.</p>}
       </section>
 
-      <p className="pricesStorageNote">Price revisions are stored in the shared product database with effective dates. Earlier browser-only entries remain available in this browser and can be exported.</p>
+      <p className="pricesStorageNote">Price changes are saved in this browser only. Export the register for backup; changes are not yet shared across users or devices.</p>
 
       {showForm && <div className="pricesModalBackdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setShowForm(false);}}>
         <section className="pricesModal" role="dialog" aria-modal="true" aria-labelledby="price-change-title">
@@ -354,7 +288,7 @@ export default function PricesPage() {
                 {variants.map(row=><option key={row.key} value={row.key}>{row.model} · {row.variant}</option>)}
               </select>
             </label>
-            {selectedVariant && <div className="pricesCurrentReference">Current baseline: GST {selectedVariant.gstRate == null ? "—" : (selectedVariant.gstRate*100).toFixed(0) + "%"} · Dealer Margin {money(selectedVariant.dealerMargin)} · ESP {money(selectedVariant.esp)}</div>}
+            {selectedVariant && <div className="pricesCurrentReference">Current baseline: GST {((selectedVariant.gstRate ?? 0.4)*100).toFixed(0)}% · Dealer Margin {money(selectedVariant.dealerMargin)} · ESP {money(selectedVariant.esp)}</div>}
             <label>Effective from
               <input required type="text" inputMode="numeric" placeholder="DD/MM/YYYY" aria-label="Effective from (DD/MM/YYYY)" value={effectiveDateText} onChange={event=>{ setEffectiveDateText(event.target.value); setEffectiveDate(parseDisplayDate(event.target.value)); }} />
             </label>
