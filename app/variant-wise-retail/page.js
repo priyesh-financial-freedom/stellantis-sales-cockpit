@@ -22,7 +22,17 @@ export default function VariantWiseRetailPage() {
           .order("model_name").order("variant_name").order("sales_month")
           .range(0,4999);
         if (error) throw error;
-        const grouped = new Map();
+        // Keep the validated historical Jeep workbook values (Jan-Oct) and
+        // overlay live database months (currently November). Do not replace
+        // the historical series with a November-only database result.
+        const grouped = new Map(
+          STATIC_RETAIL_VARIANTS
+            .filter(row => row.brand === "Jeep")
+            .map(row => [ [row.brand,row.model,row.variant].join("|"), {
+              ...row,
+              months: [...row.months]
+            } ])
+        );
         (data || []).forEach(row => {
           const brandName = String(row.brand || "").normalize("NFC");
           let modelName = String(row.model_name || "").trim();
