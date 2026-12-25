@@ -7130,3 +7130,15 @@ html[data-theme="dark"] .monthlyTrackerTable th,html[data-theme="dark"] .monthly
  .monthlyTrackerTable th,.monthlyTrackerTable td { padding:9px 8px; }
  .monthlyTrackerTable td:first-child { min-width:230px; }
 }
+
+.monthlyTrackerTable { min-width:900px; }
+.monthlyTrackerTable td:nth-child(2),.monthlyTrackerTable td:nth-child(3),.monthlyTrackerTable td:nth-child(4),
+.monthlyTrackerTable th:nth-child(2),.monthlyTrackerTable th:nth-child(3),.monthlyTrackerTable th:nth-child(4) { width:112px; text-align:center; font-variant-numeric:tabular-nums; }
+.monthlyTrackerNumber { width:92px; max-width:100%; box-sizing:border-box; padding:7px 8px; border:1px solid var(--border,#d9e1e8); border-radius:7px; background:var(--surface,#fff); color:var(--text,#1f2933); text-align:center; font:inherit; font-variant-numeric:tabular-nums; }
+.monthlyTrackerNumber:focus { outline:2px solid var(--accent,#167b73); outline-offset:1px; }
+.monthlyTrackerNumber::placeholder { color:var(--muted,#657181); font-size:11px; }
+.monthlyTrackerStatus { display:inline-flex; padding:5px 9px; border-radius:20px; background:var(--surface-soft,#edf2f6); color:var(--muted,#657181); font-weight:650; white-space:nowrap; }
+.monthlyTrackerStatus.isDone { color:var(--accent,#167b73); background:rgba(22,123,115,.10); }
+html[data-theme="dark"] .monthlyTrackerNumber { background:#17212c; border-color:#536171; color:#f1f5f9; }
+html[data-theme="dark"] .monthlyTrackerStatus { background:#2a3949; color:#d3dce6; }
+html[data-theme="dark"] .monthlyTrackerStatus.isDone { color:#7dd3c7; background:rgba(125,211,199,.12); }
