@@ -152,7 +152,8 @@ export default function PricesPage() {
     const applicable = changes
       .filter(change => (change.brand || "Jeep") === brand && change.variantKey === row.key && change.effectiveDate <= date && change.prices?.esp != null)
       .sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
-    return applicable.length ? Number(applicable[applicable.length - 1].prices.esp) : (row.esp == null ? null : Number(row.esp));
+    const baselineVariant = variants.find(item => item.key === row.key);
+    return applicable.length ? Number(applicable[applicable.length - 1].prices.esp) : (baselineVariant?.esp == null ? null : Number(baselineVariant.esp));
   };
 
   const groupedPricedRows = useMemo(() => {
@@ -301,13 +302,13 @@ export default function PricesPage() {
             <tbody>
               {pricedRows.filter(row => priceTimeline.some(date => timelinePrice(row, date) > 0)).map(row => (
                 <tr key={row.key}>
-                  <td className="priceVariantCell"><strong>{row.model}</strong><br />{row.variant}</td>
+                  <td data-label="Model / Variant" className="priceVariantCell"><strong>{row.model}</strong><br />{row.variant}</td>
                   {priceTimeline.map((date, index) => {
                     const value = timelinePrice(row, date);
                     const previous = index > 0 ? timelinePrice(row, priceTimeline[index - 1]) : null;
                     const difference = value != null && previous != null ? value - previous : 0;
                     return (
-                      <td key={date} className="priceLadderValue">
+                      <td key={date} data-label={"Price effective " + dateLabel(date)} className="priceLadderValue">
                         <strong>{money(value)}</strong>
                         {difference !== 0 && <small className={difference > 0 ? "priceLadderIncrease" : "priceLadderDecrease"}>{difference > 0 ? "Increase " : "Decrease "}{money(Math.abs(difference))}</small>}
                       </td>
