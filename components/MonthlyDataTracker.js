@@ -7,7 +7,6 @@ const ITEMS = [
   { key: "brand_monthly_bookings", label: "Jeep & Citroën monthly bookings", table: "sales_cockpit_brand_monthly_bookings", kind: "month" },
   { key: "jeep_citroen_model_monthly", label: "Jeep & Citroën model-wise retail and wholesale", table: "sales_cockpit_model_monthly", kind: "month" },
   { key: "variant_monthly", label: "Variant-wise retail and wholesale", table: "sales_cockpit_variant_monthly", kind: "month" },
-  { key: "daily_sales", label: "Daily bookings, retail, wholesale and test drives", table: "sales_cockpit_daily", kind: "date" },
   { key: "monthly_rto", label: "Monthly RTO registrations", table: "sales_cockpit_monthly_rto", kind: "month" },
   { key: "industry_segment", label: "Industry segment-wise TIV", table: "industry_segment_history_v2", kind: "period" },
   { key: "industry_model", label: "Industry model-wise data", table: "industry_model_monthly", kind: "period" },
@@ -143,7 +142,7 @@ export default function MonthlyDataTracker() {
           </tbody>
         </table>
       </div>
-      <p className="monthlyTrackerFootnote">Received is counted automatically from source records. Expected defaults to the corresponding October 2026 record count for every month. Change an expected quantity when the reporting requirement changes; the override is saved for that month only. Done means Received exactly matches Expected.</p>
+      <p className="monthlyTrackerFootnote">Received is counted automatically from source records. Expected defaults to the corresponding October 2026 record count for every monitored category. Change an expected quantity when the reporting requirement changes; the override is saved for that month only. Done means Received exactly matches Expected.</p>
     </section>
   );
 }
