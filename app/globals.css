@@ -7124,3 +7124,9 @@ html[data-theme="dark"] .rtoRetailPage .rtoTotalBlock .rtoBrandHeading th { back
 .pricesPage .priceLadderDecrease { color:#b54738; }
 .pricesPage .pricesPrimaryTable th:not(:first-child),
 .pricesPage .pricesPrimaryTable td.priceLadderValue { min-width:150px; }
+
+/* Separate the current price reference from the ESP movement history. */
+.pricesPage .pricesTabs { display:flex; gap:8px; margin:18px 0 14px; border-bottom:1px solid var(--border,#dce2e8); }
+.pricesPage .pricesTab { appearance:none; border:1px solid transparent; border-bottom:3px solid transparent; border-radius:9px 9px 0 0; padding:11px 18px; background:transparent; color:var(--muted,#657181); font:inherit; font-weight:700; cursor:pointer; }
+.pricesPage .pricesTab.active { color:var(--accent,#167b73); border-color:var(--border,#dce2e8); border-bottom-color:var(--accent,#167b73); background:var(--card,#fff); }
+@media(max-width:650px) { .pricesPage .pricesTabs { display:grid; grid-template-columns:1fr 1fr; } .pricesPage .pricesTab { padding:12px 8px; font-size:14px; } }
