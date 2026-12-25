@@ -7091,3 +7091,42 @@ html[data-theme="dark"] .rtoRetailPage .rtoTotalBlock .rtoBrandHeading th { back
     color:#ffffff;
   }
 }
+
+
+/* Monthly data update tracker */
+.monthlyTracker { margin:18px 0 20px; padding:18px; border:1px solid var(--border,#d9e1e8); border-radius:14px; background:var(--surface,#fff); box-shadow:0 2px 8px rgba(22,40,58,.04); }
+.monthlyTrackerHeading { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:14px; }
+.monthlyTrackerHeading h2 { margin:2px 0 4px; font-size:20px; }
+.monthlyTrackerHeading .subtitle { margin:0; }
+.monthlyTrackerControls { display:flex; flex-direction:column; gap:5px; min-width:170px; }
+.monthlyTrackerControls label { color:var(--muted,#657181); font-size:11px; text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
+.monthlyTrackerControls input { min-height:38px; padding:7px 10px; border:1px solid var(--border,#d9e1e8); border-radius:8px; background:var(--surface,#fff); color:var(--text,#1f2933); font:inherit; }
+.monthlyTrackerProgress { margin:10px 0 14px; }
+.monthlyTrackerProgress > div:first-child { display:flex; justify-content:space-between; gap:12px; color:var(--text,#1f2933); font-size:13px; margin-bottom:7px; }
+.monthlyTrackerProgressTrack { height:7px; overflow:hidden; border-radius:99px; background:var(--surface-soft,#edf2f6); }
+.monthlyTrackerProgressTrack span { display:block; height:100%; border-radius:99px; background:var(--accent,#167b73); transition:width .2s ease; }
+.monthlyTrackerTableWrap { overflow-x:auto; border:1px solid var(--border,#d9e1e8); border-radius:10px; }
+.monthlyTrackerTable { width:100%; border-collapse:collapse; min-width:560px; color:var(--text,#1f2933); font-size:13px; }
+.monthlyTrackerTable th,.monthlyTrackerTable td { padding:10px 12px; border-bottom:1px solid var(--border,#e1e6eb); text-align:left; vertical-align:middle; }
+.monthlyTrackerTable th { background:var(--table-header,#f1f5f8); color:var(--muted,#536273); font-size:11px; text-transform:uppercase; letter-spacing:.035em; }
+.monthlyTrackerTable tr:last-child td { border-bottom:0; }
+.monthlyTrackerTable td:first-child { width:58%; }
+.monthlyTrackerTable td:nth-child(2),.monthlyTrackerTable th:nth-child(2) { width:18%; text-align:center; font-variant-numeric:tabular-nums; }
+.monthlyTrackerTable small { display:block; margin-top:3px; color:var(--muted,#657181); font-size:11px; line-height:1.4; }
+.monthlyTrackerCheck { display:inline-flex; align-items:center; gap:7px; cursor:pointer; white-space:nowrap; font-weight:650; }
+.monthlyTrackerCheck input { width:16px; height:16px; accent-color:var(--accent,#167b73); }
+.monthlyTrackerCheck.isDone { color:var(--accent,#167b73); }
+.monthlyTrackerFootnote { margin:10px 2px 0; color:var(--muted,#657181); font-size:11px; line-height:1.45; }
+html[data-theme="dark"] .monthlyTracker { background:#202b37; border-color:#465565; }
+html[data-theme="dark"] .monthlyTrackerControls input { background:#17212c; border-color:#536171; color:#f1f5f9; }
+html[data-theme="dark"] .monthlyTrackerTable { color:#e8eef6; }
+html[data-theme="dark"] .monthlyTrackerTable th { background:#2a3949; color:#d3dce6; }
+html[data-theme="dark"] .monthlyTrackerTable th,html[data-theme="dark"] .monthlyTrackerTable td { border-color:#465565; }
+@media(max-width:650px) {
+ .monthlyTracker { padding:13px; }
+ .monthlyTrackerHeading { align-items:stretch; flex-direction:column; }
+ .monthlyTrackerControls { min-width:0; width:100%; }
+ .monthlyTrackerTable { font-size:12px; }
+ .monthlyTrackerTable th,.monthlyTrackerTable td { padding:9px 8px; }
+ .monthlyTrackerTable td:first-child { min-width:230px; }
+}
